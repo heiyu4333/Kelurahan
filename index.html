@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Laporan Kondisifitas · Abeli Resmi</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- html2pdf (lebih stabil) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- Signature Pad untuk tanda tangan -->
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #d9e9fa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 12px 40px;
+            min-height: 100vh;
+        }
+        .laporan-card {
+            max-width: 560px;
+            width: 100%;
+            background: #ffffff;
+            border-radius: 36px 36px 30px 30px;
+            box-shadow: 0 30px 50px -20px #0a2a44;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        /* header resmi */
+        .header-resmi {
+            background: linear-gradient(165deg, #07223b, #123b60);
+            padding: 26px 24px 20px 24px;
+            color: white;
+            border-bottom: 4px solid #ffc107;
+        }
+        .header-resmi h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+            text-align: center;
+            text-shadow: 0 4px 6px #00000020;
+        }
+        .header-resmi .wilayah {
+            font-size: 1.1rem;
+            font-weight: 400;
+            margin-top: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            opacity: 0.95;
+            text-align: center;
+        }
+        .form-container {
+            padding: 28px 18px 32px;
+            background: white;
+        }
+        
+        /* TANGGAL SECTION */
+        .tanggal-section {
+            background: #f0f7fd;
+            border-radius: 30px;
+            padding: 20px;
+            margin-bottom: 28px;
+            border: 1px solid #caddf0;
+            position: relative;
+        }
+        .label-icon {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #103a5e;
+            margin-bottom: 14px;
+            background: #e5f0ff;
+            padding: 6px 16px;
+            border-radius: 40px;
+            width: fit-content;
+        }
+        .label-icon i {
+            font-size: 1.3rem;
+            color: #1e5a9b;
+        }
+        input, textarea, select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 1.5px solid #d0e2f5;
+            border-radius: 30px;
+            font-size: 1rem;
+            background: white;
+            margin-bottom: 16px;
+            transition: 0.2s;
+        }
+        input:focus, textarea:focus, select:focus {
+            border-color: #19609e;
+            box-shadow: 0 0 0 4px #a3c6f0;
+            outline: none;
+        }
+
+        /* KONDISI ITEM */
+        .sub-entry {
+            background: #ffffff;
+            border: 1px solid #e0efff;
+            border-radius: 28px;
+            padding: 18px 16px 12px;
+            margin-bottom: 16px;
+            box-shadow: 0 6px 14px #d4e2f1;
+            position: relative;
+        }
+        .remove-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ffeded;
+            color: #d32f2f;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s;
+        }
+        .remove-btn:hover {
+            background: #d32f2f;
+            color: white;
+        }
+
+        /* UPLOAD FOTO */
+        .foto-preview-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #edf5ff;
+            border-radius: 50px;
+            padding: 6px 16px;
+            border: 1px solid #bbd6f5;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .foto-preview-container i { font-size: 1.5rem; color: #1f6194; }
+        .foto-preview-container span { font-weight: 500; color: #0c3e64; font-size: 0.9rem; }
+        .file-name-indicator { font-size: 0.8rem; color: #1f4d73; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+
+        /* BUTTONS */
+        .btn-action {
+            width: 100%;
+            border-radius: 60px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-bottom: 15px;
+        }
+        .btn-tambah-kondisi {
+            background: #e1f5fe;
+            border: 2px dashed #0288d1;
+            color: #01579b;
+        }
+        .btn-tambah-tanggal {
+            background: #e8f5e9;
+            border: 2px dashed #43a047;
+            color: #1b5e20;
+            margin-top: 10px;
+        }
+        .btn-action:active { opacity: 0.8; transform: scale(0.98); }
+
+        /* Tanda Tangan */
+        .tanda-tangan-section {
+            background: #f0f6fc;
+            border-radius: 40px;
+            padding: 24px 16px;
+            margin-top: 20px;
+            border: 1px solid #bad2ee;
+        }
+        .tanda-tangan-row {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .ttd-box {
+            flex: 1;
+            min-width: 200px;
+            background: white;
+            border-radius: 28px;
+            padding: 16px;
+            text-align: center;
+        }
+        .ttd-canvas {
+            border: 1.5px dashed #779fcb;
+            border-radius: 20px;
+            width: 100%;
+            height: 100px;
+            margin: 10px 0;
+        }
+        .btn-clear-ttd {
+            background: #f5f5f5;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .btn-pdf-resmi {
+            width: 100%;
+            background: #1e5a9b;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            padding: 20px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        /* PDF Styles - Diperbaiki total untuk posisi */
+        #pdf-container-temp { 
+            position: fixed; 
+            left: 0; 
+            top: 0; 
+            width: 210mm; 
+            z-index: -9999;
+            background: white; 
+            overflow: visible;
+            height: auto;
+        }
+        .pdf-mode {
+            padding: 15mm;
+            background: white;
+            font-family: 'Times New Roman', Times, serif;
+            color: black;
+            width: 210mm;
+            box-sizing: border-box;
+            display: block;
+        }
+        .pdf-header {
+            text-align: center;
+            border-bottom: 3px double black;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        .pdf-header h1 { font-size: 16pt; margin-bottom: 5px; text-transform: uppercase; }
+        .pdf-header h2 { font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase; }
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            table-layout: fixed;
+            word-wrap: break-word;
+        }
+        .pdf-table th, .pdf-table td {
+            border: 1pt solid black;
+            padding: 8pt;
+            text-align: left;
+            font-size: 10pt;
+            vertical-align: top;
+        }
+        .pdf-table th { background: #f2f2f2; text-align: center; font-weight: bold; }
+        .pdf-foto { max-width: 100%; height: auto; max-height: 80px; object-fit: contain; }
+        
+        .pdf-ttd-container {
+            margin-top: 40px;
+            display: flex;
+            justify-content: space-between;
+            page-break-inside: avoid;
+        }
+        .pdf-ttd-box {
+            text-align: center;
+            width: 40%;
+        }
+        .pdf-ttd-space { height: 60px; display: flex; align-items: center; justify-content: center; margin: 5px 0; }
+        .pdf-nama { text-decoration: underline; font-weight: bold; margin-top: 0; }
+    </style>
+</head>
+<body>
+<div id="pdf-container-temp"></div>
+<div class="laporan-card" id="laporanResmi">
+    <div class="header-resmi">
+        <h1>LAPORAN KONDISIFITAS WILAYAH</h1>
+        <div class="wilayah">
+            <span>KECAMATAN ABELI</span>
+            <span>KELURAHAN ANGGALOMELAI</span>
+        </div>
+    </div>
+    <div class="form-container">
+        <div id="tanggalContainer">
+            <!-- Tanggal Section will be added here -->
+        </div>
+
+        <button class="btn-action btn-tambah-tanggal" id="btnTambahTanggal">
+            <i class="fas fa-calendar-plus"></i> Tambah Tanggal Aktifitas
+        </button>
+
+        <!-- Tanda Tangan -->
+        <div class="tanda-tangan-section">
+            <div class="tanda-tangan-row">
+                <div class="ttd-box">
+                    <h4>Camat Abeli</h4>
+                    <canvas class="ttd-canvas" id="camatCanvas"></canvas>
+                    <button class="btn-clear-ttd" id="clearCamat">Hapus</button>
+                    <div class="nama-pejabat">( RAKHMAT, S.Sos )</div>
+                </div>
+                <div class="ttd-box">
+                    <h4>Lurah Anggalomelai</h4>
+                    <canvas class="ttd-canvas" id="lurahCanvas"></canvas>
+                    <button class="btn-clear-ttd" id="clearLurah">Hapus</button>
+                    <div class="nama-pejabat">( SAHABUDIN, S.Sos )</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button class="btn-pdf-resmi" id="btnReview" style="background: #5a7d9a;">Review PDF</button>
+            <button class="btn-pdf-resmi" id="btnSimpan">Simpan PDF</button>
+        </div>
+    </div>
+</div>
+
+<!-- Templates -->
+<template id="tplTanggal">
+    <div class="tanggal-section">
+        <button class="remove-btn remove-tanggal"><i class="fas fa-times"></i></button>
+        <div class="label-icon"><i class="fas fa-calendar-day"></i> Tanggal Aktifitas</div>
+        <input type="date" class="input-tanggal">
+        
+        <div class="kondisi-container"></div>
+        
+        <button class="btn-action btn-tambah-kondisi">
+            <i class="fas fa-plus-circle"></i> Tambah Kondisi
+        </button>
+    </div>
+</template>
+
+<template id="tplKondisi">
+    <div class="sub-entry">
+        <button class="remove-btn remove-kondisi"><i class="fas fa-times"></i></button>
+        <select class="select-kondisi">
+            <option value="" disabled selected>Pilih Kondisi...</option>
+            <option value="Keamanan">Keamanan</option>
+            <option value="Konflik antar warga">Konflik antar warga</option>
+            <option value="Bencana alam">Bencana alam</option>
+            <option value="Pelayanan Kantor Kelurahan">Pelayanan Kantor Kelurahan</option>
+            <option value="persampahan">Persampahan</option>
+            <option value="Rutinitas harian">Rutinitas harian</option>
+        </select>
+        <textarea class="input-uraian" placeholder="Uraian kondisi..."></textarea>
+        <input type="text" class="input-solusi" placeholder="Solusi...">
+        
+        <div class="foto-preview-container">
+            <i class="fas fa-camera"></i>
+            <span>Tambah Foto Dokumentasi</span>
+            <span class="file-name-indicator"></span>
+            <input type="file" accept="image/*" style="display:none" class="input-foto">
+        </div>
+    </div>
+</template>
+
+<script>
+    (function() {
+        const tanggalContainer = document.getElementById('tanggalContainer');
+        const btnTambahTanggal = document.getElementById('btnTambahTanggal');
+        const tplTanggal = document.getElementById('tplTanggal');
+        const tplKondisi = document.getElementById('tplKondisi');
+        
+        const fotoMap = new Map(); // Store base64 photos by unique ID
+
+        // Initialize first date
+        addTanggal();
+
+        btnTambahTanggal.addEventListener('click', () => addTanggal());
+
+        function addTanggal() {
+            const clone = tplTanggal.content.cloneNode(true);
+            const section = clone.querySelector('.tanggal-section');
+            const inputTanggal = section.querySelector('.input-tanggal');
+            const kondisiContainer = section.querySelector('.kondisi-container');
+            const btnTambahKondisi = section.querySelector('.btn-tambah-kondisi');
+            const btnRemove = section.querySelector('.remove-tanggal');
+
+            inputTanggal.valueAsDate = new Date();
+
+            btnTambahKondisi.addEventListener('click', () => addKondisi(kondisiContainer));
+            btnRemove.addEventListener('click', () => {
+                if (tanggalContainer.children.length > 1) section.remove();
+                else alert('Minimal harus ada satu tanggal aktifitas.');
+            });
+
+            tanggalContainer.appendChild(section);
+        }
+
+        function addKondisi(container) {
+            const clone = tplKondisi.content.cloneNode(true);
+            const entry = clone.querySelector('.sub-entry');
+            const btnRemove = entry.querySelector('.remove-kondisi');
+            const fotoWrapper = entry.querySelector('.foto-preview-container');
+            const fileInput = entry.querySelector('.input-foto');
+            const fileNameIndicator = entry.querySelector('.file-name-indicator');
+            
+            const kondId = 'kond-' + Math.random().toString(36).substr(2, 9);
+            entry.dataset.id = kondId;
+
+            btnRemove.addEventListener('click', () => {
+                entry.remove();
+                fotoMap.delete(kondId);
+            });
+
+            fotoWrapper.addEventListener('click', () => fileInput.click());
+            
+            fileInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const file = this.files[0];
+                    fileNameIndicator.innerText = file.name;
+                    const reader = new FileReader();
+                    reader.onload = (e) => fotoMap.set(kondId, e.target.result);
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            container.appendChild(entry);
+        }
+
+        // SIGNATURES
+        const camatCanvas = document.getElementById('camatCanvas');
+        const lurahCanvas = document.getElementById('lurahCanvas');
+        let camatPad, lurahPad;
+
+        function initPads() {
+            const config = { backgroundColor: 'rgb(255,255,255)', penColor: '#000' };
+            camatPad = new SignaturePad(camatCanvas, config);
+            lurahPad = new SignaturePad(lurahCanvas, config);
+            
+            const resize = () => {
+                const ratio = Math.max(window.devicePixelRatio || 1, 1);
+                [camatCanvas, lurahCanvas].forEach(c => {
+                    const pad = c === camatCanvas ? camatPad : lurahPad;
+                    const data = pad.toData();
+                    c.width = c.offsetWidth * ratio;
+                    c.height = c.offsetHeight * ratio;
+                    c.getContext('2d').scale(ratio, ratio);
+                    pad.clear();
+                    pad.fromData(data);
+                });
+            };
+            window.addEventListener('resize', resize);
+            setTimeout(resize, 100);
+        }
+        window.addEventListener('load', initPads);
+
+        document.getElementById('clearCamat').onclick = () => camatPad.clear();
+        document.getElementById('clearLurah').onclick = () => lurahPad.clear();
+
+        // PDF GENERATION
+        async function preparePDF() {
+            const container = document.getElementById('pdf-container-temp');
+            container.innerHTML = '';
+
+            const pdfDiv = document.createElement('div');
+            pdfDiv.className = 'pdf-mode';
+            
+            let html = `
+                <div class="pdf-header">
+                    <h1>LAPORAN KONDISIFITAS WILAYAH</h1>
+                    <h2>KECAMATAN ABELI - KELURAHAN ANGGALOMELAI</h2>
+                </div>
+                <table class="pdf-table">
+                    <thead>
+                        <tr>
+                            <th style="width:15%">Tanggal</th>
+                            <th style="width:20%">Kondisi</th>
+                            <th style="width:30%">Uraian</th>
+                            <th style="width:20%">Solusi</th>
+                            <th style="width:15%">Dokumentasi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            const dateSections = document.querySelectorAll('.tanggal-section');
+            dateSections.forEach(sec => {
+                const dateVal = sec.querySelector('.input-tanggal').value;
+                const kondisiItems = sec.querySelectorAll('.sub-entry');
+                
+                kondisiItems.forEach((item, idx) => {
+                    const kond = item.querySelector('.select-kondisi').value;
+                    const uraian = item.querySelector('.input-uraian').value;
+                    const solusi = item.querySelector('.input-solusi').value;
+                    const kondId = item.dataset.id;
+                    const foto = fotoMap.get(kondId);
+
+                    html += `
+                        <tr>
+                            <td>${idx === 0 ? dateVal : ''}</td>
+                            <td>${kond}</td>
+                            <td>${uraian}</td>
+                            <td>${solusi}</td>
+                            <td style="text-align:center">${foto ? `<img src="${foto}" class="pdf-foto">` : '-'}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+            html += `
+                    </tbody>
+                </table>
+                <div class="pdf-ttd-container">
+                    <div class="pdf-ttd-box">
+                        <p>Mengetahui,</p>
+                        <p>Camat Abeli</p>
+                        <div class="pdf-ttd-space">
+                            ${!camatPad.isEmpty() ? `<img src="${camatPad.toDataURL()}" style="height:60px">` : ''}
+                        </div>
+                        <p class="pdf-nama">RAKHMAT, S.Sos</p>
+                    </div>
+                    <div class="pdf-ttd-box">
+                        <p>Yang membuat laporan,</p>
+                        <p>Lurah Anggalomelai</p>
+                        <div class="pdf-ttd-space">
+                            ${!lurahPad.isEmpty() ? `<img src="${lurahPad.toDataURL()}" style="height:60px">` : ''}
+                        </div>
+                        <p class="pdf-nama">SAHABUDIN, S.Sos</p>
+                    </div>
+                   
+                </div>
+            `;
+
+            pdfDiv.innerHTML = html;
+            container.appendChild(pdfDiv);
+            return pdfDiv;
+        }
+
+        async function handlePdf(save = false) {
+            const container = document.getElementById('pdf-container-temp');
+            const element = await preparePDF();
+            
+            // Simpan posisi scroll asli
+            const scrollY = window.scrollY;
+            window.scrollTo(0, 0); // Reset scroll ke atas sebelum capture
+
+            // Beri waktu browser untuk me-render element off-screen
+            await new Promise(resolve => setTimeout(resolve, 800));
+            
+            // Get date range for filename
+            const dates = Array.from(document.querySelectorAll('.input-tanggal')).map(i => i.value).filter(v => v).sort();
+            const start = dates[0] || '';
+            const end = dates[dates.length - 1] || '';
+            const filename = `Laporan Aktifitas Kel Anggalomelai ${start} hingga ${end}.pdf`;
+
+            const opt = {
+                margin: 0,
+                filename: filename,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { 
+                    scale: 2, 
+                    useCORS: true,
+                    logging: false,
+                    scrollY: 0,
+                    scrollX: 0,
+                    windowWidth: document.documentElement.offsetWidth,
+                    windowHeight: document.documentElement.offsetHeight
+                },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+                pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+            };
+
+            try {
+                if (save) {
+                    await html2pdf().set(opt).from(element).save();
+                    resetForm();
+                } else {
+                    const pdfWorker = html2pdf().set(opt).from(element);
+                    const pdfBlobUrl = await pdfWorker.outputPdf('bloburl');
+                    window.open(pdfBlobUrl, '_blank');
+                }
+            } catch (err) {
+                console.error('PDF Error:', err);
+                alert('Terjadi kesalahan saat membuat PDF. Silakan coba lagi.');
+            } finally {
+                // Kembalikan scroll ke posisi semula
+                window.scrollTo(0, scrollY);
+                // container.innerHTML = '';
+            }
+        }
+
+        function resetForm() {
+            tanggalContainer.innerHTML = '';
+            addTanggal();
+            camatPad.clear();
+            lurahPad.clear();
+            fotoMap.clear();
+            alert('Laporan berhasil disimpan dan form telah direset.');
+        }
+
+        document.getElementById('btnReview').onclick = () => handlePdf(false);
+        document.getElementById('btnSimpan').onclick = () => handlePdf(true);
+
+    })();
+</script>
+
+<!-- style untuk tampilan canvas -->
+<style>
+    .ttd-canvas { touch-action: none; width: 100%; height: auto; background: white; }
+    .foto-preview-container { user-select: none; }
+    .btn-clear-ttd i { margin-right: 4px; }
+</style>
+</body>
+</html>
